@@ -1,0 +1,89 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "CEO User Profile in MedCommand Console",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase UID of the user"
+        },
+        "email": {
+          "type": "string",
+          "description": "Corporate email address"
+        },
+        "name": {
+          "type": "string",
+          "description": "Display name"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "email"
+      ]
+    },
+    "SavedSimulation": {
+      "title": "Saved Simulation",
+      "description": "A customized strategic simulation scenario saved by the CEO",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique simulation run ID"
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference UID of the CEO creator"
+        },
+        "name": {
+          "type": "string",
+          "description": "Custom name given to the scenario"
+        },
+        "opdLoadIncreasePercent": {
+          "type": "number"
+        },
+        "bedsAddedCount": {
+          "type": "number"
+        },
+        "newIcuWingAdded": {
+          "type": "boolean"
+        },
+        "nurseOvertimeReducedPercent": {
+          "type": "number"
+        },
+        "surgeryCapacityIncreasePercent": {
+          "type": "number"
+        },
+        "result": {
+          "type": "object",
+          "description": "Mathematical outputs from the run"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "name",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User private profile mapping"
+    },
+    "/users/{userId}/simulations/{simulationId}": {
+      "schema": "SavedSimulation",
+      "description": "Collection of saved simulations run by the user"
+    }
+  }
+}

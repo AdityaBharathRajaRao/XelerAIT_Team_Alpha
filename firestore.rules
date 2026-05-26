@@ -1,0 +1,82 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 1. Global Safety Net: Default Deny All
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Hardened Reusable Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'name', 'createdAt'])
+        && data.keys().size() == 4
+        && data.uid == request.auth.uid
+        && data.email is string && data.email.size() <= 200
+        && data.name is string && data.name.size() <= 200;
+    }
+
+    function isValidSimulation(data) {
+      return data.keys().hasAll([
+        'id', 'userId', 'name', 'opdLoadIncreasePercent', 
+        'bedsAddedCount', 'newIcuWingAdded', 'nurseOvertimeReducedPercent', 
+        'surgeryCapacityIncreasePercent', 'result', 'createdAt'
+      ])
+        && data.keys().size() == 10
+        && data.id is string && data.id.size() <= 128
+        && data.userId == request.auth.uid
+        && data.name is string && data.name.size() <= 200
+        && data.opdLoadIncreasePercent is number
+        && data.bedsAddedCount is number
+        && data.newIcuWingAdded is bool
+        && data.nurseOvertimeReducedPercent is number
+        && data.surgeryCapacityIncreasePercent is number
+        && data.result is map;
+    }
+
+    // --- Collection Matches ---
+    
+    // User Profiles
+    match /users/{userId} {
+      allow get: if isSignedIn() && isOwner(userId);
+      allow create: if isSignedIn() && isOwner(userId) && isValidId(userId) && isValidUser(incoming()) && incoming().createdAt == request.time;
+      allow update: if isSignedIn() && isOwner(userId) && isValidId(userId) && isValidUser(incoming()) && (
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'email'])
+      );
+      allow delete: if false; // Permanent profile
+    }
+
+    // Saved Strategic Simulations
+    match /users/{userId}/simulations/{simulationId} {
+      allow list, get: if isSignedIn() && isOwner(userId);
+      allow create: if isSignedIn() && isOwner(userId) && isValidId(simulationId) && isValidSimulation(incoming()) && incoming().createdAt == request.time;
+      allow update: if isSignedIn() && isOwner(userId) && isValidId(simulationId) && isValidSimulation(incoming()) && (
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name'])
+      );
+      allow delete: if isSignedIn() && isOwner(userId) && isValidId(simulationId);
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "MEDCOMMAND AI",
+  "description": "AI-powered CEO Business Intelligence Dashboard and Operations Command Center for healthcare leadership.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
